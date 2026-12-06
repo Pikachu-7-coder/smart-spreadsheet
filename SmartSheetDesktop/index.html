@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartSheetDesktop — AI Spreadsheet & Workflow Studio</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-2: #F1F5F9;
+      --text: #0F172A;
+      --text-2: #475569;
+      --text-3: #94A3B8;
+      --line: #E2E8F0;
+      --line-strong: #CBD5E1;
+      --accent: #4F46E5;
+      --accent-soft: rgba(79,70,229,.10);
+      --accent-softer: rgba(79,70,229,.05);
+      --sel-tint: rgba(79,70,229,.08);
+      --header-bg: #F1F5F9;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --shadow: 0 1px 3px rgba(15,23,42,.08), 0 8px 20px rgba(15,23,42,.06);
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", Consolas, "Cascadia Code", monospace;
+    }
+    html[data-theme="dark"] {
+      --bg: #101318;
+      --surface: #181C23;
+      --surface-2: #1F242D;
+      --text: #E6E9EF;
+      --text-2: #A7B0BF;
+      --text-3: #6B7686;
+      --line: #2A303B;
+      --line-strong: #3A4250;
+      --accent: #7C8CFF;
+      --accent-soft: rgba(124,140,255,.16);
+      --accent-softer: rgba(124,140,255,.08);
+      --sel-tint: rgba(124,140,255,.12);
+      --header-bg: #1C212A;
+      --emerald: #34D399;
+      --emerald-soft: rgba(52,211,153,.12);
+      --amber: #FBBF24;
+      --amber-soft: rgba(251,191,36,.12);
+      --danger: #F87171;
+      --danger-soft: rgba(248,113,113,.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--sans); font-size: 13px; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Title bar ---------- */
+    .titlebar {
+      display: flex; align-items: center; gap: 10px; padding: 6px 12px;
+      background: var(--surface); border-bottom: 1px solid var(--line); flex: 0 0 auto;
+    }
+    .logo {
+      width: 26px; height: 26px; border-radius: 7px; flex: 0 0 auto;
+      background: linear-gradient(135deg, var(--emerald), var(--accent));
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px;
+    }
+    .sheet-name {
+      font: inherit; font-weight: 600; color: var(--text); background: transparent;
+      border: 1px solid transparent; border-radius: 6px; padding: 4px 8px; width: 290px; outline: none;
+    }
+    .sheet-name:hover { background: var(--surface-2); }
+    .sheet-name:focus { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .badge-sync {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600;
+      padding: 3px 9px; border-radius: 999px; background: var(--emerald-soft);
+      color: var(--emerald); border: 1px solid transparent; white-space: nowrap;
+    }
+    .badge-sync.offline { background: var(--amber-soft); color: var(--amber); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .spacer { flex: 1; }
+    .tgroup { display: flex; align-items: center; gap: 2px; padding: 0 6px; }
+    .tgroup + .tgroup { border-left: 1px solid var(--line); }
+    .tbtn {
+      min-width: 30px; height: 30px; padding: 0 8px; display: inline-grid; place-items: center;
+      background: transparent; border: 1px solid transparent; border-radius: 6px;
+      color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; user-select: none;
+    }
+    .tbtn:hover { background: var(--surface-2); color: var(--text); }
+    .tbtn.on { background: var(--accent-soft); color: var(--accent); }
+    .tbtn:disabled { opacity: .35; cursor: default; }
+    .tbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .btn {
+      padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+
+    /* ---------- Toolbar ---------- */
+    .toolbar {
+      display: flex; align-items: center; gap: 2px; padding: 5px 10px;
+      background: var(--surface); border-bottom: 1px solid var(--line); flex: 0 0 auto; flex-wrap: wrap;
+    }
+    .tbtn.i em { font-style: italic; font-family: Georgia, serif; }
+    .tbtn.u span { text-decoration: underline; text-underline-offset: 2px; }
+    .tbtn.s span { text-decoration: line-through; }
+    .fillchip { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--fill, transparent); }
+    .pop-wrap { position: relative; }
+    .color-pop {
+      position: absolute; top: 34px; left: 0; z-index: 60; display: none;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      box-shadow: var(--shadow); padding: 10px; grid-template-columns: repeat(6, 22px); gap: 6px;
+    }
+    .color-pop.open { display: grid; }
+    .swatch { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(0,0,0,.12); cursor: pointer; }
+    .swatch:hover { transform: scale(1.12); }
+    .formula-chip {
+      font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 4px;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid transparent;
+      cursor: pointer; font-weight: 600; white-space: nowrap;
+    }
+    .formula-chip:hover { border-color: var(--accent); }
+
+    /* ---------- Formula bar ---------- */
+    .fbar {
+      display: flex; align-items: center; gap: 8px; padding: 5px 10px;
+      background: var(--surface); border-bottom: 1px solid var(--line); flex: 0 0 auto;
+    }
+    .namebox {
+      font-family: var(--mono); font-size: 12.5px; color: var(--text); text-align: center;
+      width: 72px; padding: 5px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
+    }
+    .fx { color: var(--text-3); font-style: italic; font-family: Georgia, serif; font-size: 14px; user-select: none; }
+    #formulaInput {
+      flex: 1; font-family: var(--mono); font-size: 12.5px; color: var(--text);
+      padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--surface); outline: none;
+    }
+    #formulaInput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    /* ---------- Grid ---------- */
+    .main { flex: 1; display: flex; overflow: hidden; min-height: 0; }
+    .grid-wrap { flex: 1 1 auto; overflow: auto; background: var(--bg); position: relative; outline: none; }
+    table.grid {
+      border-collapse: separate; border-spacing: 0; table-layout: fixed;
+      background: var(--surface); position: relative;
+    }
+    .grid th, .grid td {
+      border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      padding: 0 7px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums; background: var(--surface);
+    }
+    .grid th {
+      position: sticky; background: var(--header-bg); color: var(--text-2);
+      font-weight: 600; font-size: 11.5px; text-align: center; user-select: none;
+      z-index: 5; transition: color .1s, background .1s;
+    }
+    .grid thead th { top: 0; z-index: 6; height: 26px; }
+    .grid tbody th { left: 0; width: 48px; min-width: 48px; z-index: 5; }
+    .grid thead th.corner { left: 0; z-index: 8; }
+    .grid th:hover { background: var(--surface-2); color: var(--text); }
+    .grid th.hl { background: var(--accent-soft); color: var(--accent); }
+    .grid th .coltitle {
+      display: block; font-size: 10px; color: var(--accent); font-weight: 700;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .grid td { height: 27px; cursor: cell; position: relative; }
+    .grid td.num { text-align: right; }
+    .grid td.al-c { text-align: center !important; }
+    .grid td.al-r { text-align: right !important; }
+    .grid td.al-l { text-align: left !important; }
+    .grid td.err { color: var(--danger); font-weight: 600; }
+    .grid td.formula { color: var(--accent); }
+    .grid td.aicell { color: var(--accent); background: var(--accent-soft) !important; }
+    .grid td.sel { background-color: var(--sel-tint); }
+    .grid td.active { outline: 2px solid var(--accent); outline-offset: -2px; background-color: var(--surface); z-index: 1; }
+    .grid td.fill-tgt { background-color: var(--accent-softer); box-shadow: inset 0 0 0 1px var(--accent); }
+    .grid tr.hidden { display: none; }
+    .grid td.cell-b { font-weight: 700; }
+    .grid td.cell-i { font-style: italic; }
+    .grid td.cell-u { text-decoration: underline; text-underline-offset: 2px; }
+    .grid td.cell-s { text-decoration: line-through; }
+    .grid td.cell-u.cell-s { text-decoration: underline line-through; text-underline-offset: 2px; }
+    .grid th .rz { position: absolute; top: 0; bottom: 0; right: -3px; width: 7px; cursor: col-resize; z-index: 10; user-select: none; }
+    .grid tbody th .rz { right: 0; left: 0; top: -3px; bottom: auto; height: 7px; cursor: row-resize; }
+    .grid th .rz:hover, .grid th .rz.dragging { background: var(--accent); opacity: .45; }
+    .grid td input.cell-editor {
+      position: absolute; inset: 0; width: 100%; height: 100%; border: none; outline: none;
+      background: var(--surface); font: inherit; color: var(--text); text-align: inherit;
+      padding: 0 7px; box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgba(16,24,40,.18); z-index: 3;
+    }
+    #fillHandle {
+      position: absolute; width: 9px; height: 9px; background: var(--accent);
+      border: 1.5px solid var(--surface); border-radius: 2px; z-index: 20; cursor: crosshair; display: none;
+    }
+    #fillHandle:hover { transform: scale(1.25); }
+    #emptyHint {
+      position: sticky; left: 0; top: 0; margin: 40px auto; width: 440px; max-width: 90%;
+      background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 8px;
+      padding: 16px 20px; color: var(--accent); font-size: 12.5px; line-height: 1.6; pointer-events: none;
+    }
+
+    /* ---------- AI drawer ---------- */
+    .drawer {
+      width: 350px; flex: 0 0 auto; background: var(--surface); border-left: 1px solid var(--line);
+      display: flex; flex-direction: column; transition: width .2s ease;
+    }
+    .drawer.collapsed { width: 0; overflow: hidden; border-left: none; }
+    .drawer-tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .d-tab {
+      flex: 1; padding: 10px 6px; text-align: center; font-size: 12px; font-weight: 600;
+      color: var(--text-2); cursor: pointer; border-bottom: 2px solid transparent;
+    }
+    .d-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-soft); }
+    .drawer-panel { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+    .card-head {
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+      color: var(--text-2); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px;
+    }
+    .card-head span:last-child { font-family: var(--mono); text-transform: none; letter-spacing: 0; }
+    .textarea, .text-input {
+      width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 8px;
+      font-family: var(--sans); font-size: 12.5px; outline: none; background: var(--surface); color: var(--text); resize: vertical;
+    }
+    .textarea { min-height: 72px; margin-bottom: 8px; }
+    .textarea:focus, .text-input:focus { border-color: var(--accent); }
+    .field label { display: block; font-size: 10.5px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .ai-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .abtn {
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+      border-radius: 6px; padding: 7px 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: center;
+    }
+    .abtn:hover { border-color: var(--accent); color: var(--accent); }
+    .abtn:disabled { opacity: .45; cursor: default; }
+    .abtn.wide { grid-column: 1 / -1; }
+    .checkline { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+    .checkline input { accent-color: var(--accent); }
+    .dag-step {
+      padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+      background: var(--surface-2); font-family: var(--mono); font-size: 11.5px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .dag-link { text-align: center; font-size: 11px; color: var(--text-3); margin: 4px 0; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .tag-high { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-med { background: var(--accent-soft); color: var(--accent); }
+    .info-box {
+      background: var(--surface-2); border-left: 3px solid var(--accent);
+      padding: 8px 10px; border-radius: 4px; font-size: 12px; line-height: 1.45;
+      color: var(--text-2); word-break: break-word;
+    }
+    #activity { display: flex; flex-direction: column; gap: 6px; }
+    .log {
+      border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px;
+      font-size: 11.5px; line-height: 1.5; background: var(--surface); white-space: pre-wrap; word-break: break-word;
+    }
+    .log.active { border-color: var(--accent); background: var(--accent-soft); }
+    .log.error { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+    .log .t { color: var(--text-3); font-size: 10px; }
+    #catChips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2);
+      border-radius: 20px; padding: 4px 11px; font-size: 11px; cursor: pointer;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ---------- Status bar & sheet tabs ---------- */
+    .statusbar {
+      display: flex; align-items: center; gap: 16px; padding: 5px 14px;
+      background: var(--surface); border-top: 1px solid var(--line);
+      color: var(--text-2); font-size: 12px; flex: 0 0 auto; min-height: 28px;
+    }
+    .statusbar .stat b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .statusbar .hint { color: var(--text-3); }
+    .tabs {
+      display: flex; align-items: center; gap: 4px; padding: 0 10px; height: 32px;
+      background: var(--surface-2); border-top: 1px solid var(--line); flex: 0 0 auto;
+    }
+    .tab {
+      display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 7px 7px 0 0;
+      font-weight: 600; font-size: 12px; color: var(--text-2); background: transparent;
+      border: none; cursor: pointer; font-family: inherit; position: relative; top: 1px;
+    }
+    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 -1px 0 var(--line), -1px 0 0 var(--line), 1px 0 0 var(--line); }
+    .tab .dot { background: var(--emerald); }
+
+    /* ---------- Shortcuts / modal / toasts ---------- */
+    .kbd-pop {
+      position: fixed; z-index: 100; right: 16px; bottom: 80px; width: 340px; max-height: 70vh;
+      overflow: auto; background: var(--surface); border: 1px solid var(--line);
+      border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; display: none;
+    }
+    .kbd-pop.open { display: block; }
+    .kbd-pop h3 { font-size: 13px; margin-bottom: 10px; }
+    .kbd-pop table { width: 100%; border-collapse: collapse; }
+    .kbd-pop td { padding: 4px 0; color: var(--text-2); font-size: 12px; }
+    .kbd-pop td:first-child { width: 132px; }
+    kbd {
+      font-family: var(--sans); font-size: 10.5px; background: var(--surface-2);
+      border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
+      padding: 1px 5px; color: var(--text); margin: 0 1px;
+    }
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(24,27,44,.45);
+      z-index: 110; align-items: center; justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 14px; width: 480px; max-width: 94vw;
+      max-height: 88vh; overflow-y: auto; padding: 22px 26px; box-shadow: var(--shadow);
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 4px; }
+    .modal .msub { font-size: 12px; color: var(--text-2); margin-bottom: 14px; }
+    .modal label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-2); margin: 12px 0 4px; }
+    .modal input, .modal select {
+      width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px;
+      font-size: 13px; font-family: inherit; outline: none; background: var(--surface); color: var(--text);
+    }
+    .modal input:focus, .modal select:focus { border-color: var(--accent); }
+    .modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    #toasts { position: fixed; right: 18px; bottom: 80px; display: flex; flex-direction: column; gap: 8px; z-index: 120; }
+    .toast {
+      background: #23273A; color: #fff; border-radius: 10px; padding: 10px 16px;
+      font-size: 12.5px; box-shadow: var(--shadow); animation: slidein .18s ease-out; max-width: 380px;
+    }
+    .toast.error { background: var(--danger); }
+    .toast.ok { background: var(--emerald); }
+    @keyframes slidein { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .spin {
+      display: inline-block; width: 12px; height: 12px; border: 2px solid var(--accent-soft);
+      border-top-color: var(--accent); border-radius: 50%; animation: rot .7s linear infinite;
+      vertical-align: -2px; margin-right: 6px;
+    }
+    @keyframes rot { to { transform: rotate(360deg); } }
+    ::-webkit-scrollbar { width: 12px; height: 12px; }
+    ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 6px; border: 3px solid var(--bg); }
+  </style>
+</head>
+<body>
+
+  <!-- Title bar -->
+  <div class="titlebar">
+    <div class="logo">S</div>
+    <input class="sheet-name" id="sheetName" spellcheck="false" aria-label="Sheet name" value="SmartSheetDesktop — AI Lead &amp; Workflow Pipeline">
+    <span class="badge-sync" id="backendStatus"><span class="dot"></span> Checking server…</span>
+    <div class="spacer"></div>
+    <button class="btn" id="newBtn" title="New sheet">New</button>
+    <button class="btn" id="openBtn" title="Open JSON / CSV">Open</button>
+    <button class="btn" id="saveBtn" title="Download as JSON">Save</button>
+    <button class="btn" id="csvBtn" title="Export CSV">CSV</button>
+    <input type="file" id="fileInput" accept=".json,.csv,.txt" style="display:none">
+    <button class="tbtn" id="btnHelp" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.7 2.9c-.8.4-1.2 1-1.2 1.8"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+    </button>
+    <button class="tbtn" id="btnTheme" title="Toggle dark mode" aria-label="Toggle dark mode">
+      <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <button class="tbtn" id="settingsBtn" title="AI settings" aria-label="AI settings">⚙</button>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar" role="toolbar" aria-label="Formatting">
+    <div class="tgroup">
+      <button class="tbtn" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="tbtn" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn" data-style="b" title="Bold (Ctrl+B)"><b>B</b></button>
+      <button class="tbtn i" data-style="i" title="Italic (Ctrl+I)"><em>I</em></button>
+      <button class="tbtn u" data-style="u" title="Underline (Ctrl+U)"><span>U</span></button>
+      <button class="tbtn s" data-style="s" title="Strikethrough"><span>S</span></button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn" data-align="l" title="Align left"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h10M4 16h14"/></svg></button>
+      <button class="tbtn" data-align="c" title="Align center"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 11h10M5 16h14"/></svg></button>
+      <button class="tbtn" data-align="r" title="Align right"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 11h10M6 16h14"/></svg></button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn" data-fmt="auto" title="Automatic format">123</button>
+      <button class="tbtn" data-fmt="number" title="Number: 1,234.00">.00</button>
+      <button class="tbtn" data-fmt="currency" title="Currency">$</button>
+      <button class="tbtn" data-fmt="percent" title="Percent">%</button>
+    </div>
+    <div class="tgroup pop-wrap">
+      <button class="tbtn" id="btnFill" title="Fill color"><span class="fillchip" id="fillChip"></span></button>
+      <div class="color-pop" id="colorPop" role="menu"></div>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn" id="btnClearFmt" title="Clear formatting"><svg viewBox="0 0 24 24"><path d="m5 13 6-6 8 8-4 4H9z"/><path d="M9 21H4"/></svg></button>
+      <button class="tbtn" id="recalcBtn" title="Recalculate (F5)">⟳</button>
+      <button class="tbtn" id="refreshAiBtn" title="Re-run every AI cell">✦</button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn" id="addRowBtn" title="Add row">+ Row</button>
+      <button class="btn btn-emerald" id="runFormulaBtn" title="Run formula in selected cell">▶ Run Formula</button>
+      <button class="btn btn-primary" id="toggleDrawerBtn" title="Toggle AI Co-Pilot">✦ AI Co-Pilot</button>
+    </div>
+    <div class="tgroup">
+      <span style="font-size:11px; color:var(--text-2); margin-right:4px;">AI:</span>
+      <button class="formula-chip" onclick="setFormula('=ASK(&quot;Summarize core value proposition in 6 words&quot;)')">=ASK()</button>
+      <button class="formula-chip" onclick="setFormula('=RESEARCH(&quot;Find latest funding round &amp; lead investor&quot;)')">=RESEARCH()</button>
+      <button class="formula-chip" onclick="setFormula('=SEARCH(&quot;Recent product launch news 2026&quot;)')">=SEARCH()</button>
+      <button class="formula-chip" onclick="setFormula('=ENRICH(&quot;company_size, headquarters&quot;)')">=ENRICH()</button>
+    </div>
+  </div>
+
+  <!-- Formula bar -->
+  <div class="fbar">
+    <input class="namebox" id="nameBox" value="A1" readonly aria-label="Active cell">
+    <span class="fx">fx</span>
+    <input id="formulaInput" spellcheck="false" aria-label="Formula" placeholder="Enter a value or formula — try =ASK(&quot;question&quot;) or =SUM(C2:C8)">
+  </div>
+
+  <!-- Workspace -->
+  <div class="main">
+    <div class="grid-wrap" id="gridWrap" tabindex="0" aria-label="Spreadsheet grid">
+      <table class="grid" id="grid" role="grid">
+        <thead><tr id="headRow"><th class="corner"></th></tr></thead>
+        <tbody id="gridBody"></tbody>
+      </table>
+      <div id="fillHandle" title="Drag to fill"></div>
+      <div id="emptyHint">
+        <b>Getting started</b><br>
+        1. Type items or questions into <b>column A</b>.<br>
+        2. Use <b>Auto-fill sheet</b> in the AI drawer — columns are designed and each record is researched.<br>
+        3. Try <code>=ASK("question")</code> or <code>=SUM(C2:C8)</code>. Drag the handle on the active cell to fill a range.
+      </div>
+    </div>
+
+    <aside class="drawer" id="drawer">
+      <div class="drawer-tabs">
+        <div class="d-tab active" id="tabEnrich" onclick="switchDrawer('enrich')">✦ AI Co-Pilot</div>
+        <div class="d-tab" id="tabDag" onclick="switchDrawer('dag')">☍ Dependency DAG</div>
+      </div>
+      <div class="drawer-panel" id="panelEnrich">
+        <div class="card">
+          <div class="card-head"><span>Run Prompt on Selected Cell</span><span>/api/fill-cell</span></div>
+          <textarea class="textarea" id="copilotPrompt" placeholder="Ask AI to analyze, clean, or enrich the selected cell or row…"></textarea>
+          <button class="btn btn-primary" id="copilotRunBtn" style="width:100%; justify-content:center;" onclick="runCopilotPrompt()">
+            ✦ Execute on <span id="targetCellBtn" style="font-family:var(--mono);">A1</span>
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Cell Execution Inspector</span><span id="inspectRef" style="font-family:var(--mono);">A1</span></div>
+          <div class="info-box" id="inspectDetails"><strong>Formula:</strong> (empty)<br><strong>Endpoint:</strong> —<br><strong>Engine:</strong> engine.py + web search</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Research &amp; Enrich</span><span>/api/enrich</span></div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="taskInput">Task / prompt</label>
+            <textarea class="textarea" id="taskInput" style="min-height:56px; margin-bottom:0;" placeholder="e.g. Research each record, then clean, categorize and summarize it"></textarea>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="ruleInput">Category rule</label>
+            <input class="text-input" id="ruleInput" type="text" placeholder="e.g. Categorize by country">
+          </div>
+          <div class="ai-actions">
+            <button class="abtn" id="autoColsBtn">Auto columns</button>
+            <button class="abtn" id="enrichBtn">Enrich rows</button>
+            <button class="abtn" id="fillCellBtn">AI fill cell</button>
+            <button class="abtn wide" id="autoFillBtn">Auto-fill sheet</button>
+          </div>
+          <label class="checkline" style="margin-top:10px;"><input type="checkbox" id="autoAi" checked> Auto-fill row when I type in column A</label>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Ask &amp; Fill Sheet</span><span>/api/ask</span></div>
+          <input class="text-input" id="askInput" type="text" placeholder="e.g. 7 famous monuments of China" style="margin-bottom:8px;">
+          <button class="btn btn-emerald" id="askBtn" style="width:100%; justify-content:center;">✦ Ask &amp; Fill</button>
+        </div>
+        <div class="card" id="catField" style="display:none;">
+          <div class="card-head"><span>Categories (click to filter)</span><span id="catCount"></span></div>
+          <div id="catChips"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Activity</span><span>live</span></div>
+          <div id="activity"><div class="log">Welcome! Type records into <b>column A</b>, then use the actions above — the AI researches the web and fills the columns.</div></div>
+        </div>
+      </div>
+      <div class="drawer-panel" id="panelDag" style="display:none;">
+        <div class="card">
+          <div class="card-head"><span>Formula Dependency Graph</span><span style="color:var(--emerald);">DAG Valid</span></div>
+          <div class="dag-step"><span>1. Source Columns (A:C)</span><span class="tag tag-high">Ready</span></div>
+          <div class="dag-link">↓ feeds into</div>
+          <div class="dag-step"><span>2. =RESEARCH() → AI column</span><span class="tag tag-med">Web</span></div>
+          <div class="dag-link">↓ feeds into</div>
+          <div class="dag-step"><span>3. =ASK() → summary column</span><span class="tag tag-med">Reactive</span></div>
+          <div class="dag-link">↓ filters to</div>
+          <div class="dag-step"><span>4. Categories → view</span><span class="tag tag-high">Live</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>AI Cells In This Sheet</span><span>resolve on edit</span></div>
+          <div class="info-box" id="dagAiCells">No AI formulas yet. Insert one with the toolbar chips.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Status bar -->
+  <div class="statusbar">
+    <span class="hint" id="statusMsg">Ready</span>
+    <div class="spacer"></div>
+    <span class="stat">Sum <b id="stSum">-</b></span>
+    <span class="stat">Avg <b id="stAvg">-</b></span>
+    <span class="stat">Count <b id="stCount">0</b></span>
+    <span class="stat" id="workerMetric">⚡ Workers: Idle</span>
+    <span class="stat" id="apiMetric">API: —</span>
+  </div>
+
+  <!-- Sheet tabs -->
+  <div class="tabs">
+    <button class="tab active" data-view="enriched" onclick="switchTab(this, 'enriched')"><span class="dot"></span><span>Enriched_Data</span></button>
+    <button class="tab" data-view="raw" onclick="switchTab(this, 'raw')">📥 Raw_Inbox</button>
+    <button class="tab" data-view="control" onclick="switchTab(this, 'control')">⚙ Control_Config</button>
+  </div>
+
+  <!-- Shortcuts -->
+  <div class="kbd-pop" id="kbdPop">
+    <h3>Keyboard shortcuts</h3>
+    <table>
+      <tr><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></td><td>Move selection</td></tr>
+      <tr><td><kbd>Shift</kbd> + arrows</td><td>Extend selection</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + arrows</td><td>Jump to edge of data</td></tr>
+      <tr><td><kbd>Enter</kbd> / <kbd>F2</kbd></td><td>Edit cell</td></tr>
+      <tr><td><kbd>Enter</kbd> / <kbd>Tab</kbd></td><td>Commit and move</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Cancel edit</td></tr>
+      <tr><td><kbd>Del</kbd></td><td>Clear selected cells</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd></td><td>Copy / cut / paste (TSV)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd></td><td>Undo / redo</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd>/<kbd>I</kbd>/<kbd>U</kbd></td><td>Bold / italic / underline</td></tr>
+      <tr><td><kbd>F5</kbd></td><td>Recalculate</td></tr>
+      <tr><td>Type any character</td><td>Start typing over cell</td></tr>
+    </table>
+  </div>
+
+  <div class="overlay" id="settingsOverlay">
+    <div class="modal">
+      <h3>Settings</h3>
+      <div class="msub">AI provider, web search and default prompts. Saved to config.json.</div>
+      <label for="cfgBaseUrl">AI base URL</label><input id="cfgBaseUrl" type="text">
+      <label for="cfgApiKey">API key</label><input id="cfgApiKey" type="password">
+      <label for="cfgModel">Model</label><input id="cfgModel" type="text">
+      <label for="cfgSearch">Search provider</label>
+      <select id="cfgSearch">
+        <option value="duckduckgo">DuckDuckGo (free)</option>
+        <option value="wikipedia">Wikipedia (free)</option>
+        <option value="tavily">Tavily</option>
+        <option value="brave">Brave Search</option>
+        <option value="serper">Serper (Google)</option>
+      </select>
+      <label for="cfgSearchKey">Search API key</label><input id="cfgSearchKey" type="password">
+      <label for="cfgTask">Default task</label><input id="cfgTask" type="text">
+      <label for="cfgRule">Default category rule</label><input id="cfgRule" type="text">
+      <div class="actions"><button class="btn" id="cfgCancel">Cancel</button><button class="btn btn-primary" id="cfgSave">Save</button></div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <script>
+  'use strict';
+
+  /* ===================== state ===================== */
+  const LS_KEY = 'smartsheet-ui-v1';
+  let raw = {}, disp = {}, headers = [], categories = [];
+  let rows = 22, cols = 10;
+  let sel = { r1: 1, c1: 0, r2: 1, c2: 0, ar: 1, ac: 0 };
+  let styles = {}, colW = [], rowH = [];
+  let editing = null, fillDrag = null, busy = false;
+  let activeCategory = 'All', view = 'enriched', autoAI = true;
+  let undoStack = [], redoStack = [];
+  let toastTimer;
+
+  const $ = id => document.getElementById(id);
+  const key = (c, r) => c + ',' + r;
+  const cellKey = (r, c) => c + ',' + r;
+  const colName = i => { let s = ''; i += 1; while (i > 0) { const rem = (i - 1) % 26; s = String.fromCharCode(65 + rem) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const colToNum = s => { let n = 0; for (const ch of String(s).toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const a1 = (r, c) => colName(c) + (r + 1);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const AI_RE = /^=(AIWEB|AI|ASK|WEB|RESEARCH|SEARCH|ENRICH)\s*\(/i;
+
+  function isErr(text) { return /^#(DIV\/0!|VALUE!|NAME\?|REF!|CIRC!|ERROR!|NUM!)/.test(String(text)); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function fmtNum(v) { const n = Math.round(v * 1e9) / 1e9; return n.toLocaleString('en-US', { maximumFractionDigits: 6 }); }
+
+  /* ===================== persistence (styles / widths only) ===================== */
+  function savePrefs() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        styles, colW, rowH, theme: document.documentElement.dataset.theme || 'light',
+        name: $('sheetName').value,
+      }));
+    } catch (e) {}
+  }
+  function loadPrefs() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (!s) return;
+      styles = s.styles || {}; colW = s.colW || []; rowH = s.rowH || [];
+      if (s.theme) document.documentElement.dataset.theme = s.theme;
+      if (s.name) $('sheetName').value = s.name;
+    } catch (e) {}
+  }
+  function ensureSizes() {
+    for (let c = 0; c < cols; c++) if (!colW[c]) colW[c] = c === 0 ? 150 : c === 1 ? 130 : 110;
+    for (let r = 0; r < rows; r++) if (!rowH[r]) rowH[r] = 27;
+    colW.length = cols; rowH.length = rows;
+  }
+
+  /* ===================== ui helpers ===================== */
+  function setStatus(msg) { $('statusMsg').textContent = msg; }
+  function toast(msg, kind) {
+    const div = document.createElement('div');
+    div.className = 'toast ' + (kind || '');
+    div.textContent = msg;
+    $('toasts').appendChild(div);
+    clearTimeout(toastTimer);
+    setTimeout(() => div.remove(), 4200);
+  }
+  function setBusy(on, label) {
+    busy = on;
+    ['runFormulaBtn', 'copilotRunBtn', 'autoColsBtn', 'enrichBtn', 'fillCellBtn',
+     'autoFillBtn', 'askBtn', 'refreshAiBtn'].forEach(id => { if ($(id)) $(id).disabled = on; });
+    $('workerMetric').textContent = on ? '⚡ Workers: ' + (label || 'busy') : '⚡ Workers: Idle';
+  }
+  function logLine(text, cls) {
+    const div = document.createElement('div');
+    div.className = 'log' + (cls ? ' ' + cls : '');
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const t = document.createElement('span'); t.className = 't'; t.textContent = time + '  ';
+    div.appendChild(t); div.appendChild(document.createTextNode(text));
+    const act = $('activity');
+    act.querySelectorAll('.log.active').forEach(x => x.remove());
+    act.prepend(div);
+    while (act.children.length > 14) act.lastChild.remove();
+    return div;
+  }
+  function logSpinner(text) {
+    const div = logLine(text, 'active');
+    const spin = document.createElement('span'); spin.className = 'spin'; div.prepend(spin);
+    return div;
+  }
+
+  /* ===================== server calls ===================== */
+  async function api(path, body, method) {
+    const res = await fetch(path, {
+      method: method || (body ? 'POST' : 'GET'),
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+  }
+  function applyResponse(data) {
+    if (data.cells !== undefined) raw = data.cells;
+    if (data.headers !== undefined) headers = data.headers || [];
+    if (data.categories !== undefined) categories = data.categories || [];
+    if (data.display !== undefined) disp = data.display;
+    const sizeChanged = (data.rows && data.rows !== rows) || (data.cols && data.cols !== cols);
+    if (data.rows) rows = data.rows;
+    if (data.cols) cols = data.cols;
+    ensureSizes();
+    if (sizeChanged || !$('grid').tbody) buildGrid();
+    render();
+  }
+  async function replaceAll(cells) { applyResponse(await api('/api/replace', { cells })); }
+
+  /* ===================== grid construction ===================== */
+  const grid = $('grid'), gridWrap = $('gridWrap'), nameBox = $('nameBox');
+  const formulaInput = $('formulaInput'), fillHandle = $('fillHandle');
+  let gridBody = $('gridBody'), colgroupEl = grid.querySelector('colgroup');
+
+  function buildGrid() {
+    grid.innerHTML = '';
+    colgroupEl = document.createElement('colgroup');
+    for (let c = 0; c < cols; c++) {
+      const col = document.createElement('col');
+      col.style.width = colW[c] + 'px';
+      colgroupEl.appendChild(col);
+    }
+    grid.appendChild(colgroupEl);
+    const thead = document.createElement('thead');
+    const headTr = document.createElement('tr');
+    headTr.id = 'headRow';
+    const corner = document.createElement('th');
+    corner.className = 'corner';
+    corner.textContent = '';
+    corner.title = 'Select all';
+    headTr.appendChild(corner);
+    for (let c = 0; c < cols; c++) {
+      const th = document.createElement('th');
+      th.dataset.c = c;
+      th.textContent = colName(c);
+      const title = (raw[cellKey(0, c)] || '').trim();
+      if (title) {
+        const span = document.createElement('span');
+        span.className = 'coltitle'; span.textContent = title; th.appendChild(span);
+      }
+      const rz = document.createElement('div'); rz.className = 'rz'; rz.dataset.c = c;
+      th.appendChild(rz);
+      headTr.appendChild(th);
+    }
+    thead.appendChild(headTr); grid.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    tbody.id = 'gridBody';
+    for (let r = 0; r < rows; r++) {
+      const tr = document.createElement('tr');
+      tr.dataset.r = r;
+      tr.style.height = rowH[r] + 'px';
+      const th = document.createElement('th');
+      th.dataset.r = r; th.textContent = r + 1;
+      const rz = document.createElement('div'); rz.className = 'rz'; rz.dataset.r = r;
+      th.appendChild(rz); tr.appendChild(th);
+      for (let c = 0; c < cols; c++) {
+        const td = document.createElement('td');
+        td.dataset.r = r; td.dataset.c = c;
+        td.setAttribute('role', 'gridcell');
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    grid.appendChild(tbody);
+    gridBody = tbody;
+  }
+
+  function cellEl(r, c) { return gridBody.querySelector('td[data-r="' + r + '"][data-c="' + c + '"]'); }
+
+  /* ===================== rendering ===================== */
+  function categoryCol() {
+    for (let c = 0; c < cols; c++) if (/categor/i.test(raw[cellKey(0, c)] || '')) return c;
+    return 1;
+  }
+  function visible(r, c) {
+    if (view === 'raw' && r > 0 && !String(raw[cellKey(r, 0)] || '').trim()) return false;
+    if (activeCategory !== 'All' && r > 0) {
+      const catCol = categoryCol();
+      if ((disp[cellKey(r, catCol)] || '').trim() !== activeCategory) return false;
+    }
+    return true;
+  }
+
+  function render() {
+    if (editing) return;
+    const inSel = (r, c) => r >= Math.min(sel.r1, sel.r2) && r <= Math.max(sel.r1, sel.r2) &&
+      c >= Math.min(sel.c1, sel.c2) && c <= Math.max(sel.c1, sel.c2);
+    for (let r = 0; r < rows; r++) {
+      const tr = gridBody.children[r];
+      if (!tr) continue;
+      const hidden = !visible(r, 0) && !(activeCategory === 'All' && view !== 'raw');
+      tr.classList.toggle('hidden', !!hidden);
+      for (let c = 0; c < cols; c++) {
+        const td = tr.children[c + 1];
+        if (!td) continue;
+        const k = cellKey(r, c);
+        const text = disp[k] !== undefined ? disp[k] : (raw[k] || '');
+        if (td.textContent !== String(text)) td.textContent = text;
+        const st = styles[k] || {};
+        let cls = '';
+        if (!isNaN(Number(text)) && String(text).trim() !== '') cls += ' num';
+        if (isErr(text)) cls += ' err';
+        if (AI_RE.test(String(raw[k] || '').trim()) || ((headers[c] || '').toLowerCase() === 'sources' && c > 0 && /^https?:/m.test(String(text)))) cls += ' aicell';
+        else if (String(raw[k] || '').trim().startsWith('=')) cls += ' formula';
+        if (st.align === 'l') cls += ' al-l';
+        if (st.align === 'c') cls += ' al-c';
+        if (st.align === 'r') cls += ' al-r';
+        if (st.b) cls += ' cell-b';
+        if (st.i) cls += ' cell-i';
+        if (st.u) cls += ' cell-u';
+        if (st.s) cls += ' cell-s';
+        if (inSel(r, c)) cls += ' sel';
+        if (r === sel.ar && c === sel.ac) cls += ' active';
+        if (fillDrag && r >= Math.min(fillDrag.r1, fillDrag.r2) && r <= Math.max(fillDrag.r1, fillDrag.r2) &&
+            c >= Math.min(fillDrag.c1, fillDrag.c2) && c <= Math.max(fillDrag.c1, fillDrag.c2)) cls += ' fill-tgt';
+        const want = cls.trim();
+        if (td.className !== want) td.className = want;
+        td.style.backgroundColor = st.bg || '';
+      }
+    }
+    const colHL = c => c >= Math.min(sel.c1, sel.c2) && c <= Math.max(sel.c1, sel.c2);
+    const rowHL = r => r >= Math.min(sel.r1, sel.r2) && r <= Math.max(sel.r1, sel.r2);
+    const headCells = $('headRow').children;
+    for (let c = 0; c < cols; c++) if (headCells[c + 1]) headCells[c + 1].classList.toggle('hl', colHL(c));
+    for (let r = 0; r < rows; r++) if (gridBody.children[r]) gridBody.children[r].children[0].classList.toggle('hl', rowHL(r));
+
+    nameBox.value = a1(sel.ar, sel.ac);
+    if (!$('formulaInput').matches(':focus') || editing) updateFormulaBar();
+    updateInspector();
+    updateDag();
+    updateStats();
+    updateToolbarState();
+    positionFillHandle();
+    renderCategories();
+    $('emptyHint').style.display = Object.keys(raw).length ? 'none' : 'block';
+  }
+
+  function updateStats() {
+    let sum = 0, count = 0;
+    const r1 = Math.min(sel.r1, sel.r2), r2 = Math.max(sel.r1, sel.r2);
+    const c1 = Math.min(sel.c1, sel.c2), c2 = Math.max(sel.c1, sel.c2);
+    for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
+      const text = disp[cellKey(r, c)] !== undefined ? disp[cellKey(r, c)] : (raw[cellKey(r, c)] || '');
+      if (String(text).trim() !== '' && !isNaN(Number(text))) { sum += Number(text); count++; }
+    }
+    $('stSum').textContent = count ? fmtNum(Math.round(sum * 100) / 100) : '-';
+    $('stAvg').textContent = count ? fmtNum(Math.round((sum / count) * 100) / 100) : '-';
+    $('stCount').textContent = count;
+    const cells = (r2 - r1 + 1) * (c2 - c1 + 1);
+    setStatus(cells > 1 ? cells + ' cells selected' + (count ? ' · ' + count + ' numeric' : '') : 'Ready');
+  }
+
+  function positionFillHandle() {
+    const td = cellEl(sel.ar, sel.ac);
+    if (!td) { fillHandle.style.display = 'none'; return; }
+    fillHandle.style.display = 'block';
+    fillHandle.style.left = (td.offsetLeft + td.offsetWidth - 5) + 'px';
+    fillHandle.style.top = (td.offsetTop + td.offsetHeight - 5) + 'px';
+  }
+
+  function updateFormulaBar() {
+    const k = cellKey(sel.ar, sel.ac);
+    formulaInput.value = editing ? editing.input.value : (raw[k] || '');
+    $('targetCellBtn').textContent = a1(sel.ar, sel.ac);
+  }
+  function updateInspector() {
+    const k = cellKey(sel.ar, sel.ac);
+    const formula = raw[k] || '';
+    const m = formula.trim().match(AI_RE);
+    const kind = m ? m[1].toUpperCase() : '';
+    const endpoint = kind ? '/api/resolve (' + kind + ')' : '—';
+    $('inspectRef').textContent = a1(sel.ar, sel.ac);
+    $('inspectDetails').innerHTML =
+      '<strong>Formula:</strong> ' + esc(formula || '(Static Value)') + '<br>' +
+      '<strong>Endpoint:</strong> ' + esc(endpoint) + '<br>' +
+      '<strong>Engine:</strong> engine.py + web search';
+  }
+  function updateDag() {
+    const found = [];
+    for (const k of Object.keys(raw)) {
+      if (!AI_RE.test(String(raw[k]).trim())) continue;
+      const [c, r] = k.split(',').map(Number);
+      found.push(a1(r, c) + ' ' + String(raw[k]).split('(')[0]);
+    }
+    $('dagAiCells').textContent = found.length ? found.slice(0, 12).join('  •  ') : 'No AI formulas yet. Insert one with the toolbar chips.';
+  }
+  function updateToolbarState() {
+    const st = styles[cellKey(sel.ac, sel.ar)] || {};
+    document.querySelectorAll('[data-style]').forEach(b => b.classList.toggle('on', !!st[b.dataset.style]));
+    document.querySelectorAll('[data-align]').forEach(b => b.classList.toggle('on', st.align === b.dataset.align));
+    document.querySelectorAll('[data-fmt]').forEach(b => b.classList.toggle('on', (st.fmt || 'auto') === b.dataset.fmt));
+    $('fillChip').style.setProperty('--fill', st.bg || 'transparent');
+  }
+  function renderCategories() {
+    const names = ['All'];
+    for (const cat of categories) if (cat.name && !names.includes(cat.name)) names.push(cat.name);
+    const catCol = categoryCol();
+    if (!categories.length) {
+      for (let r = 1; r < rows; r++) {
+        const name = (disp[cellKey(r, catCol)] || '').trim();
+        if (name && !names.includes(name)) names.push(name);
+      }
+    }
+    $('catField').style.display = names.length > 2 ? 'block' : 'none';
+    if (activeCategory !== 'All' && !names.includes(activeCategory)) activeCategory = 'All';
+    $('catCount').textContent = names.length > 1 ? (names.length - 1) + ' found' : 'none';
+    const wrap = $('catChips');
+    const signature = names.join('|') + '/' + activeCategory;
+    if (wrap.dataset.sig === signature) return;
+    wrap.dataset.sig = signature;
+    wrap.innerHTML = '';
+    for (const name of names) {
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (name === activeCategory ? ' on' : '');
+      chip.textContent = name;
+      chip.onclick = () => { activeCategory = name; render(); };
+      wrap.appendChild(chip);
+    }
+  }
+
+  /* ===================== selection & editing ===================== */
+  function setSelection(r1, c1, r2, c2) {
+    if (editing) commitEdit(true);
+    sel = { r1, c1, r2, c2, ar: r1, ac: c1 };
+    ensureVisible();
+    render();
+  }
+  function clampSel() {
+    sel.r1 = clamp(sel.r1, 0, rows - 1); sel.r2 = clamp(sel.r2, 0, rows - 1);
+    sel.c1 = clamp(sel.c1, 0, cols - 1); sel.c2 = clamp(sel.c2, 0, cols - 1);
+    sel.ar = clamp(sel.ar, 0, rows - 1); sel.ac = clamp(sel.ac, 0, cols - 1);
+  }
+  function ensureVisible() { const td = cellEl(sel.ar, sel.ac); if (td) td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+
+  gridWrap.addEventListener('mousedown', e => {
+    if (editing) return;
+    const rz = e.target.closest('.rz');
+    if (rz) { e.preventDefault(); startResize(rz); return; }
+    const th = e.target.closest('th[data-c]');
+    if (th) { e.preventDefault(); setSelection(0, +th.dataset.c, rows - 1, +th.dataset.c); return; }
+    const rh = e.target.closest('th[data-r]');
+    if (rh) { e.preventDefault(); setSelection(+rh.dataset.r, 0, +rh.dataset.r, cols - 1); return; }
+    if (e.target.closest('th.corner')) { e.preventDefault(); setSelection(0, 0, rows - 1, cols - 1); return; }
+    const td = e.target.closest('td[data-r]');
+    if (!td) return;
+    const r = +td.dataset.r, c = +td.dataset.c;
+    if (e.shiftKey) { sel.r2 = r; sel.c2 = c; sel.ar = r; sel.ac = c; }
+    else sel = { r1: r, c1: c, r2: r, c2: c, ar: r, ac: c };
+    render();
+    gridWrap.focus({ preventScroll: true });
+    const onMove = ev => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const t = el && el.closest ? el.closest('td[data-r]') : null;
+      if (t) { sel.r2 = +t.dataset.r; sel.c2 = +t.dataset.c; render(); }
+    };
+    const onUp = () => { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+
+  gridWrap.addEventListener('dblclick', e => {
+    const td = e.target.closest('td[data-r]');
+    if (td) startEdit(+td.dataset.r, +td.dataset.c);
+  });
+
+  function startResize(rz) {
+    const isCol = rz.dataset.c !== undefined;
+    const idx = isCol ? +rz.dataset.c : +rz.dataset.r;
+    const start = isCol ? e0(rz, 'x') : e0(rz, 'y');
+    const get = isCol ? () => colW[idx] : () => rowH[idx];
+    const apply = v => {
+      if (isCol) {
+        colW[idx] = Math.max(40, v);
+        colgroupEl.children[idx].style.width = colW[idx] + 'px';
+      } else {
+        rowH[idx] = Math.max(20, v);
+        if (gridBody.children[idx]) gridBody.children[idx].style.height = rowH[idx] + 'px';
+      }
+    };
+    rz.classList.add('dragging');
+    document.body.style.cursor = isCol ? 'col-resize' : 'row-resize';
+    const size = get();
+    function e0(el, axis) { return axis === 'x' ? el.getBoundingClientRect().left : el.getBoundingClientRect().top; }
+    const move = ev => apply(size + ((isCol ? ev.clientX : ev.clientY) - (isCol ? start : start)));
+    const up = () => {
+      rz.classList.remove('dragging'); document.body.style.cursor = '';
+      document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+      savePrefs(); positionFillHandle();
+    };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+  }
+
+  function startEdit(r, c, initial) {
+    if (editing) commitEdit(true);
+    const td = cellEl(r, c);
+    if (!td) return;
+    const k = cellKey(r, c);
+    const current = raw[k] || '';
+    const input = document.createElement('input');
+    input.className = 'cell-editor';
+    input.value = initial !== undefined && initial !== null ? initial : current;
+    input.spellcheck = false;
+    td.appendChild(input);
+    editing = { r, c, input, orig: current };
+    (initial === undefined || initial === null ? input.select() : input.setSelectionRange(input.value.length, input.value.length));
+    input.focus();
+    updateFormulaBar();
+    input.addEventListener('input', () => { formulaInput.value = input.value; });
+    input.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') { ev.preventDefault(); commitEdit(); moveSelection(ev.shiftKey ? -1 : 1, 0); }
+      else if (ev.key === 'Tab') { ev.preventDefault(); commitEdit(); moveSelection(0, ev.shiftKey ? -1 : 1); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); cancelEdit(); }
+    });
+    input.addEventListener('blur', () => { if (editing && editing.input === input) commitEdit(true); });
+    setStatus('Editing — Enter to commit, Esc to cancel');
+  }
+  function cancelEdit() {
+    if (!editing) return;
+    editing.input.remove(); editing = null; render(); setStatus('Ready');
+  }
+  function commitEdit(silent) {
+    if (!editing) return;
+    const { r, c, input, orig } = editing;
+    const value = input.value;
+    editing = null; input.remove();
+    render();
+    if (value !== orig) writeCell(r, c, value, silent);
+  }
+  async function writeCell(r, c, value, silent) {
+    const k = cellKey(r, c);
+    if (value === (raw[k] || '')) return;
+    pushUndo();
+    if (value === '') delete raw[k]; else raw[k] = value;
+    if (activeCategory !== 'All') activeCategory = 'All';
+    if (view === 'raw' && r > 0 && !value) view = 'enriched';
+    try {
+      applyResponse(await api('/api/replace', { cells: raw }));
+      setStatus('Saved ' + a1(r, c));
+    } catch (err) { toast('Could not save: ' + err.message, 'error'); }
+    const isAi = AI_RE.test(String(value).trim());
+    if (isAi) resolveCell(r, c);
+    else if (autoAI && c === 0 && r > 0 && String(value).trim() && !busy && !silent) autoFillRow(r);
+  }
+
+  function moveSelection(dr, dc, extend) {
+    if (extend) {
+      sel.r2 = clamp(sel.r2 + dr, 0, rows - 1); sel.c2 = clamp(sel.c2 + dc, 0, cols - 1);
+    } else {
+      let r = sel.ar, c = sel.ac;
+      if (moveSelection.jump) {
+        let lastR = r, lastC = c, seen = false, guard = 0;
+        let nr = r + dr, nc = c + dc;
+        while (guard++ < 500 && nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+          const v = String(raw[cellKey(nr, nc)] || '').trim();
+          if (!v && seen) break;
+          if (v) seen = true;
+          lastR = nr; lastC = nc; nr += dr; nc += dc;
+        }
+        r = lastR; c = lastC;
+      } else { r = clamp(r + dr, 0, rows - 1); c = clamp(c + dc, 0, cols - 1); }
+      sel = { r1: r, c1: c, r2: r, c2: c, ar: r, ac: c };
+    }
+    ensureVisible(); render();
+  }
+
+  gridWrap.addEventListener('keydown', e => {
+    if (editing) return;
+    const nav = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (nav[e.key]) {
+      e.preventDefault();
+      moveSelection.jump = e.ctrlKey || e.metaKey;
+      moveSelection(...nav[e.key], e.shiftKey);
+      moveSelection.jump = false; return;
+    }
+    if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); moveSelection(e.key === 'PageDown' ? 15 : -15, 0); return; }
+    if (e.key === 'Home') { e.preventDefault(); sel.ac = 0; sel.c1 = sel.c2 = 0; ensureVisible(); render(); return; }
+    if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); startEdit(sel.ar, sel.ac); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); clearRange(); return; }
+    if (e.key === 'F5') { e.preventDefault(); doRecalc(); return; }
+    if (e.ctrlKey || e.metaKey) {
+      const lk = e.key.toLowerCase();
+      if (lk === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+      if (lk === 'y') { e.preventDefault(); redo(); return; }
+      if (lk === 'b') { e.preventDefault(); toggleStyle('b'); return; }
+      if (lk === 'i') { e.preventDefault(); toggleStyle('i'); return; }
+      if (lk === 'u') { e.preventDefault(); toggleStyle('u'); return; }
+      return;
+    }
+    if (e.key.length === 1 && !e.altKey) { e.preventDefault(); startEdit(sel.ar, sel.ac, e.key); }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (editing) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) {
+      if (e.key === 'Escape') { $('settingsOverlay').classList.remove('open'); $('kbdPop').classList.remove('open'); }
+      return;
+    }
+    if (e.ctrlKey && e.key.toLowerCase() === 'z' && e.target !== gridWrap) { e.preventDefault(); undo(); }
+  });
+
+  /* ---------- clipboard ---------- */
+  function selectedText() {
+    const out = [];
+    for (let r = Math.min(sel.r1, sel.r2); r <= Math.max(sel.r1, sel.r2); r++) {
+      const row = [];
+      for (let c = Math.min(sel.c1, sel.c2); c <= Math.max(sel.c1, sel.c2); c++) row.push(raw[cellKey(r, c)] || '');
+      out.push(row.join('\t'));
+    }
+    return out.join('\n');
+  }
+  gridWrap.addEventListener('copy', e => { e.preventDefault(); e.clipboardData.setData('text/plain', selectedText()); toast('Copied selection'); });
+  gridWrap.addEventListener('cut', e => {
+    e.preventDefault(); e.clipboardData.setData('text/plain', selectedText());
+    pushUndo();
+    for (let r = Math.min(sel.r1, sel.r2); r <= Math.max(sel.r1, sel.r2); r++)
+      for (let c = Math.min(sel.c1, sel.c2); c <= Math.max(sel.c1, sel.c2); c++) delete raw[cellKey(r, c)];
+    replaceAll(raw).catch(err => toast(err.message, 'error'));
+    toast('Cut to clipboard');
+  });
+  gridWrap.addEventListener('paste', e => {
+    e.preventDefault();
+    const text = e.clipboardData.getData('text/plain');
+    if (!text) return;
+    pushUndo();
+    const lines = text.replace(/\r/g, '').split('\n');
+    if (lines[lines.length - 1] === '') lines.pop();
+    const r0 = Math.min(sel.r1, sel.r2), c0 = Math.min(sel.c1, sel.c2);
+    lines.forEach((line, ri) => line.split('\t').forEach((val, ci) => {
+      const r = r0 + ri, c = c0 + ci;
+      if (r >= rows || c >= cols) return;
+      if (val === '') delete raw[cellKey(r, c)]; else raw[cellKey(r, c)] = val;
+    }));
+    replaceAll(raw).catch(err => toast(err.message, 'error'));
+    toast('Pasted ' + lines.length + ' row(s)');
+  });
+
+  function clearRange() {
+    pushUndo();
+    for (let r = Math.min(sel.r1, sel.r2); r <= Math.max(sel.r1, sel.r2); r++)
+      for (let c = Math.min(sel.c1, sel.c2); c <= Math.max(sel.c1, sel.c2); c++) delete raw[cellKey(r, c)];
+    replaceAll(raw).catch(err => toast(err.message, 'error'));
+  }
+
+  /* ---------- fill handle ---------- */
+  function shiftFormula(src, dc, dr) {
+    let out = '', i = 0;
+    while (i < src.length) {
+      if (src[i] === '"') { let j = i + 1; while (j < src.length && src[j] !== '"') j++; out += src.slice(i, j + 1); i = j + 1; continue; }
+      const m = /^(\$?)([A-Za-z]{1,2})(\$?)([0-9]{1,4})(?![A-Za-z0-9_])/.exec(src.slice(i));
+      if (m && (i === 0 || !/[A-Za-z0-9_$."]/.test(src[i - 1]))) {
+        const c = (m[1] ? colToNum(m[2]) : colToNum(m[2]) + dc);
+        const r = (m[3] ? parseInt(m[4], 10) - 1 : parseInt(m[4], 10) - 1 + dr);
+        if (c < 0 || r < 0 || c >= cols || r >= rows) return null;
+        out += (m[1] || '') + colName(c) + (m[3] || '') + (r + 1);
+        i += m[0].length; continue;
+      }
+      out += src[i++];
+    }
+    return out;
+  }
+  fillHandle.addEventListener('mousedown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const src = { r: sel.ar, c: sel.ac, r2: Math.max(sel.r1, sel.r2), c2: Math.max(sel.c1, sel.c2) };
+    fillDrag = { ...src };
+    const onMove = ev => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const td = el && el.closest ? el.closest('td[data-r]') : null;
+      if (!td) return;
+      const r = +td.dataset.r, c = +td.dataset.c;
+      fillDrag = { r1: Math.min(src.r, r), c1: Math.min(src.c, c), r2: Math.max(src.r, r), c2: Math.max(src.c, c) };
+      render();
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp);
+      if (fillDrag) applyFill(fillDrag);
+      fillDrag = null; render();
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+  function applyFill(t) {
+    pushUndo();
+    const srcR = sel.ar, srcC = sel.ac;
+    const srcVal = raw[cellKey(srcR, srcC)] || '';
+    for (let r = t.r1; r <= t.r2; r++) for (let c = t.c1; c <= t.c2; c++) {
+      if (r === srcR && c === srcC) continue;
+      let value;
+      if (srcVal.startsWith('=')) {
+        const shifted = shiftFormula(srcVal.slice(1), c - srcC, r - srcR);
+        value = shifted === null ? '=#REF!' : '=' + shifted;
+      } else value = srcVal;
+      if (value === '') delete raw[cellKey(r, c)]; else raw[cellKey(r, c)] = value;
+      if (styles[cellKey(srcR, srcC)]) styles[cellKey(r, c)] = { ...styles[cellKey(srcR, srcC)] };
+    }
+    savePrefs();
+    replaceAll(raw).then(() => toast('Filled range')).catch(err => toast(err.message, 'error'));
+  }
+
+  /* ---------- formatting ---------- */
+  function eachSelected(fn) {
+    for (let r = Math.min(sel.r1, sel.r2); r <= Math.max(sel.r1, sel.r2); r++)
+      for (let c = Math.min(sel.c1, sel.c2); c <= Math.max(sel.c1, sel.c2); c++) {
+        const k = cellKey(r, c);
+        styles[k] = styles[k] || {};
+        fn(styles[k]);
+        if (!Object.keys(styles[k]).length) delete styles[k];
+      }
+    savePrefs(); render();
+  }
+  function toggleStyle(prop) {
+    const k = cellKey(sel.ar, sel.ac);
+    const on = !(styles[k] && styles[k][prop]);
+    eachSelected(st => { if (on) st[prop] = true; else delete st[prop]; });
+  }
+  function setAlign(a) { eachSelected(st => { st.align = a; }); }
+  function setFormat(f) { eachSelected(st => { st.fmt = f; }); toast('Format applied'); }
+  const FILL_COLORS = ['', '#FEF3C7', '#FDE68A', '#BBF7D0', '#A7F3D0', '#BAE6FD', '#BFDBFE', '#DDD6FE', '#FBCFE8', '#FECACA', '#E5E7EB', '#1C2430'];
+  function buildColorPop() {
+    const pop = $('colorPop');
+    FILL_COLORS.forEach(col => {
+      const sw = document.createElement('button');
+      sw.className = 'swatch' + (col ? '' : ' none');
+      sw.style.background = col || 'var(--surface)';
+      sw.title = col || 'No fill';
+      sw.onclick = () => {
+        eachSelected(st => { if (col) st.bg = col; else delete st.bg; });
+        $('fillChip').style.setProperty('--fill', col || 'transparent');
+        pop.classList.remove('open');
+      };
+      pop.appendChild(sw);
+    });
+  }
+  document.querySelectorAll('[data-style]').forEach(b => b.onclick = () => { toggleStyle(b.dataset.style); gridWrap.focus({ preventScroll: true }); });
+  document.querySelectorAll('[data-align]').forEach(b => b.onclick = () => { setAlign(b.dataset.align); gridWrap.focus({ preventScroll: true }); });
+  document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { setFormat(b.dataset.fmt); gridWrap.focus({ preventScroll: true }); });
+  $('btnFill').onclick = e => { e.stopPropagation(); $('colorPop').classList.toggle('open'); };
+  $('btnClearFmt').onclick = () => { eachSelected(st => { for (const k of Object.keys(st)) delete st[k]; }); toast('Formatting cleared'); };
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#colorPop') && !e.target.closest('#btnFill')) $('colorPop').classList.remove('open');
+    if (!e.target.closest('#kbdPop') && !e.target.closest('#btnHelp')) $('kbdPop').classList.remove('open');
+  });
+  $('btnHelp').onclick = e => { e.stopPropagation(); $('kbdPop').classList.toggle('open'); };
+  $('btnTheme').onclick = () => {
+    document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    savePrefs();
+  };
+  $('sheetName').addEventListener('input', savePrefs);
+
+  /* ---------- undo / redo ---------- */
+  function snapshot() { return JSON.stringify({ raw, styles }); }
+  function pushUndo() {
+    undoStack.push(snapshot());
+    if (undoStack.length > 80) undoStack.shift();
+    redoStack = [];
+    $('undoBtn').disabled = false; $('redoBtn').disabled = true;
+  }
+  function restore(s) {
+    const state = JSON.parse(s);
+    raw = state.raw || {}; styles = state.styles || {};
+    pushUndoState();
+    replaceAll(raw).catch(err => toast(err.message, 'error'));
+  }
+  function pushUndoState() {
+    $('undoBtn').disabled = undoStack.length === 0;
+    $('redoBtn').disabled = redoStack.length === 0;
+  }
+  function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(snapshot());
+    restore(undoStack.pop());
+    pushUndoState();
+  }
+  function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(snapshot());
+    restore(redoStack.pop());
+    pushUndoState();
+  }
+  $('undoBtn').onclick = undo;
+  $('redoBtn').onclick = redo;
+
+  /* ---------- AI actions ---------- */
+  function records() {
+    const out = [];
+    for (let r = 1; r < rows; r++) { const v = String(raw[cellKey(r, 0)] || '').trim(); if (v) out.push(v); }
+    return out;
+  }
+  function guard() { if (busy) { toast('Another AI task is already running…'); return false; } return true; }
+  async function runAi(label, path, body, doneMsg) {
+    if (!guard()) return null;
+    setBusy(true, label + '…');
+    const spin = logSpinner(label + '…');
+    try {
+      const data = await api(path, body);
+      applyResponse(data);
+      spin.remove();
+      const msg = doneMsg(data);
+      logLine(msg); toast(msg, 'ok');
+      return data;
+    } catch (err) {
+      spin.remove(); logLine(label + ' failed: ' + err.message, 'error');
+      toast(label + ' failed: ' + err.message, 'error');
+      return null;
+    } finally { setBusy(false); }
+  }
+  function taskBody() { return { task: $('taskInput').value.trim(), category_rule: $('ruleInput').value.trim() }; }
+  async function resolveCell(r, c) {
+    setBusy(true, 'AI answering ' + a1(r, c));
+    const spin = logSpinner('AI cell ' + a1(r, c) + ' — researching…');
+    try { applyResponse(await api('/api/resolve', { row: r, col: c })); spin.remove(); logLine('AI cell ' + a1(r, c) + ' filled.'); }
+    catch (err) { spin.remove(); logLine('AI cell failed: ' + err.message, 'error'); toast(err.message, 'error'); }
+    finally { setBusy(false); }
+  }
+  async function autoFillRow(row) {
+    const record = String(raw[cellKey(row, 0)] || '').trim();
+    if (!record) return;
+    const existing = {};
+    for (let c = 0; c < Math.max(headers.length, 2); c++) {
+      const v = String(raw[cellKey(row, c)] || '').trim();
+      if (v && headers[c]) existing[headers[c]] = v;
+    }
+    await runAi('Auto-filling row ' + (row + 1), '/api/enrich',
+      { records: [record], headers: headers.length ? headers : undefined, existing_rows: [existing], start_row: row, ...taskBody() },
+      d => 'Row ' + (row + 1) + ' auto-filled (' + d.count + ' rows).');
+  }
+
+  $('autoColsBtn').onclick = async () => {
+    const recs = records();
+    if (!recs.length) { toast('Type records into column A first.'); return; }
+    await runAi('Designing columns', '/api/headers', { records: recs, ...taskBody() },
+      d => 'Columns ready: ' + (d.headers || []).join(', '));
+  };
+  $('enrichBtn').onclick = async () => {
+    const recs = records();
+    if (!recs.length) { toast('Type records into column A first.'); return; }
+    const existing = recs.map((_, i) => {
+      const known = {};
+      headers.forEach((h, c) => { const v = String(raw[cellKey(i + 1, c)] || '').trim(); if (v) known[h] = v; });
+      return known;
+    });
+    const d = await runAi('Researching ' + recs.length + ' record(s)', '/api/enrich',
+      { records: recs, headers, existing_rows: existing, ...taskBody() }, d => 'Filled ' + d.count + ' rows.');
+    if (d && d.categories && d.categories.length) { activeCategory = 'All'; render(); }
+  };
+  $('autoFillBtn').onclick = async () => {
+    const recs = records();
+    if (!recs.length) { toast('Type records into column A first.'); return; }
+    if (headers.length) { $('enrichBtn').click(); return; }
+    const d = await runAi('Auto-filling sheet', '/api/headers', { records: recs, ...taskBody() },
+      d => 'Columns ready: ' + (d.headers || []).join(', '));
+    if (d) $('enrichBtn').click();
+  };
+  $('fillCellBtn').onclick = async () => {
+    await runAi('Filling ' + a1(sel.ar, sel.ac) + ' with AI', '/api/fill-cell',
+      { row: sel.ar, col: sel.ac, ...taskBody() }, () => 'Cell ' + a1(sel.ar, sel.ac) + ' filled by AI.');
+  };
+  $('askBtn').onclick = async () => {
+    const q = $('askInput').value.trim();
+    if (!q) { toast('Type a question first.'); $('askInput').focus(); return; }
+    const startRow = sel.ar > 0 ? sel.ar : 1;
+    const d = await runAi('Ask & Fill', '/api/ask', { question: q, row: startRow, ...taskBody() },
+      d => 'Ask & Fill: ' + d.count + ' rows written starting at A' + (startRow + 1) + (d.preview ? '\n' + d.preview : ''));
+    if (d) $('askInput').value = '';
+  };
+  $('refreshAiBtn').onclick = async () => {
+    await runAi('Refreshing AI cells', '/api/refresh-ai', {}, d => 'Refreshed ' + d.resolved + ' AI cell(s).');
+  };
+  $('autoAi').onchange = e => { autoAI = e.target.checked; };
+
+  /* ---------- formula bar / layout ---------- */
+  function setFormula(f) {
+    formulaInput.focus();
+    formulaInput.value = f;
+    formulaInput.setSelectionRange(f.length, f.length);
+  }
+  async function executeActiveFormula() {
+    await writeCell(sel.ar, sel.ac, formulaInput.value, true);
+  }
+  formulaInput.addEventListener('focus', () => { if (!editing) updateFormulaBar(); });
+  formulaInput.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const value = formulaInput.value;
+      writeCell(sel.ar, sel.ac, value, true);
+      moveSelection(1, 0);
+      gridWrap.focus({ preventScroll: true });
+    } else if (e.key === 'Escape') { e.preventDefault(); updateFormulaBar(); gridWrap.focus({ preventScroll: true }); }
+  });
+  $('runFormulaBtn').onclick = executeActiveFormula;
+  function runCopilotPrompt() {
+    const text = $('copilotPrompt').value.trim();
+    if (!text) { toast('Type a prompt first.'); return; }
+    $('taskInput').value = text; $('fillCellBtn').click();
+  }
+  function addRow() {
+    let r = 1;
+    while (r < rows && String(raw[cellKey(r, 0)] || '').trim()) r++;
+    if (r >= rows) { rows += 1; ensureSizes(); buildGrid(); render(); }
+    if (view !== 'enriched') { view = 'enriched'; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === 'enriched')); }
+    activeCategory = 'All';
+    setSelection(r, 0, r, 0);
+    startEdit(r, 0);
+  }
+  $('addRowBtn').onclick = addRow;
+  $('toggleDrawerBtn').onclick = toggleDrawer;
+  function toggleDrawer() { $('drawer').classList.toggle('collapsed'); setTimeout(positionFillHandle, 220); }
+  function switchDrawer(tab) {
+    $('tabEnrich').classList.toggle('active', tab === 'enrich');
+    $('tabDag').classList.toggle('active', tab === 'dag');
+    $('panelEnrich').style.display = tab === 'enrich' ? 'flex' : 'none';
+    $('panelDag').style.display = tab === 'dag' ? 'flex' : 'none';
+  }
+  function switchTab(el, name) {
+    if (name === 'control') { $('settingsBtn').click(); return; }
+    view = name; activeCategory = 'All';
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === el));
+    render();
+  }
+
+  /* ---------- file / toolbar ---------- */
+  $('newBtn').onclick = async () => {
+    if (!confirm('Clear the current sheet?')) return;
+    pushUndo();
+    const data = await api('/api/new', {}).catch(err => (toast(err.message, 'error'), null));
+    if (data) { applyResponse(data); logLine('New sheet.'); }
+  };
+  $('saveBtn').onclick = () => { window.location.href = '/api/export-json'; toast('Saving smartsheet.json…', 'ok'); };
+  $('csvBtn').onclick = () => { window.location.href = '/api/export-csv'; toast('Exporting CSV…', 'ok'); };
+  $('openBtn').onclick = () => $('fileInput').click();
+  $('fileInput').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const content = await file.text();
+    const kind = file.name.toLowerCase().endsWith('.json') ? 'json' : 'csv';
+    pushUndo();
+    try { applyResponse(await api('/api/import', { content, kind })); logLine('Opened ' + file.name); toast('Opened ' + file.name, 'ok'); }
+    catch (err) { toast('Open failed: ' + err.message, 'error'); }
+    e.target.value = '';
+  };
+  async function doRecalc() {
+    try { applyResponse(await api('/api/recalc', {})); setStatus('Recalculated'); }
+    catch (err) { toast(err.message, 'error'); }
+  }
+  $('recalcBtn').onclick = doRecalc;
+
+  /* ---------- settings ---------- */
+  const overlay = $('settingsOverlay');
+  $('settingsBtn').onclick = async () => {
+    try {
+      const cfg = await api('/api/config');
+      $('cfgBaseUrl').value = cfg.base_url || '';
+      $('cfgApiKey').value = cfg.api_key || '';
+      $('cfgModel').value = cfg.model || '';
+      $('cfgSearch').value = cfg.search_provider || 'duckduckgo';
+      $('cfgSearchKey').value = cfg.search_api_key || '';
+      $('cfgTask').value = cfg.task || '';
+      $('cfgRule').value = cfg.category_rule || '';
+      overlay.classList.add('open');
+    } catch (err) { toast(err.message, 'error'); }
+  };
+  $('cfgCancel').onclick = () => overlay.classList.remove('open');
+  $('cfgSave').onclick = async () => {
+    try {
+      await api('/api/config', {
+        base_url: $('cfgBaseUrl').value, api_key: $('cfgApiKey').value,
+        model: $('cfgModel').value, search_provider: $('cfgSearch').value,
+        search_api_key: $('cfgSearchKey').value, task: $('cfgTask').value,
+        category_rule: $('cfgRule').value, cache: true,
+      });
+      overlay.classList.remove('open'); toast('Settings saved', 'ok');
+    } catch (err) { toast(err.message, 'error'); }
+  };
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+
+  /* ---------- init ---------- */
+  (async function init() {
+    loadPrefs();
+    ensureSizes();
+    buildGrid();
+    buildColorPop();
+    $('apiMetric').textContent = 'API: ' + location.origin;
+    const badge = $('backendStatus');
+    try {
+      const cfg = await api('/api/config');
+      if (cfg.task) $('taskInput').value = cfg.task;
+      if (cfg.category_rule) $('ruleInput').value = cfg.category_rule;
+      applyResponse(await api('/api/state'));
+      badge.innerHTML = '<span class="dot"></span> Connected • ' + location.host;
+      if (Object.keys(raw).length) logLine('Restored your last session.');
+    } catch (err) {
+      badge.className = 'badge-sync offline';
+      badge.innerHTML = '<span class="dot"></span> Standalone preview — start backend';
+      toast('Cannot reach the SmartSheet server: ' + err.message, 'error');
+    }
+    render();
+    gridWrap.focus({ preventScroll: true });
+  })();
+  </script>
+</body>
+</html>

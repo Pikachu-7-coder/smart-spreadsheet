@@ -1,0 +1,10 @@
+{
+  "base_url": "https://api.groq.com/openai/v1",
+  "api_key": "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",
+  "model": "openai/gpt-oss-120b",
+  "search_provider": "duckduckgo",
+  "search_api_key": "",
+  "task": "Research each record on the web, then clean, categorize and summarize it, and list the key facts. For subjective 'best/top' requests, give the commonly cited answer with brief reasons.",
+  "category_rule": "Choose a short, specific category for each item.",
+  "cache": true
+}
